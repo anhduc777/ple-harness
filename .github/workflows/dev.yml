@@ -36,9 +36,8 @@ jobs:
           d = yaml.safe_load(open('eval/dev_set.yaml'))
           tasks = d.get('tasks') or []
           n = int('${{ github.event.inputs.tasks }}')
-          sel = tasks[:n]
-          out = json.dumps(sel)
-          print("SEL=" + out[:200])
+          out = ','.join(t['id'] for t in tasks[:n])
+          print("SEL=" + out)
           with open(os.environ['GITHUB_OUTPUT'], 'a') as f:
               f.write(f"list={out}\n")
           EOF
