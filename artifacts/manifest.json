@@ -1,0 +1,41 @@
+{
+  "format": 1,
+  "dev_set": "85ad6d96fbf76ee64d9fb6339b3bf342b07128a2ebadc0a10f008c95dac01a48",
+  "created": "2026-12-31T16:58:18Z",
+  "harness": {
+    "name": "custom-openai",
+    "model_api": "openai-compatible/nvidia/nemotron-3-ultra-550b-a55b:free",
+    "tree": "4906854e82aa5a9f6bd8ec5b6a4c9571644d5fbcf458e716e7ebcf058fc8964c",
+    "files": {
+      ".github/workflows/dev.yml": "100644 5dd1d12195d9cb911990da6af072cce051df6c00",
+      ".gitignore": "100644 fda3ba9bfb473fac576abce66431240652b74131",
+      "LICENSE": "100644 261eeb9e9f8b2b4b0d119366dda99c6fd7d35c64",
+      "README.md": "100644 502a3a3f1e53677d5ffc211c9ca024a45f93a53f",
+      "check.log": "100644 a13cdaad1f751aae2aa87dce253c1dbb0ea8191e",
+      "devrun.log": "100644 a08cd3fa676e25c67b9bc427c862a865d64bfad0",
+      "ple": "160000 40357c967e22240509792623c54ffd4a61e044d3",
+      "requirements.txt": "100644 13ba6dbe5a230d71da63dd42ee49e86f580056dc",
+      "serve.py": "100644 711cebeceb0656932afc76f6ad3f01f26efbf74c",
+      "submission.yaml": "100644 611a553a7d2a3a4d0a2a76595a2050bc2a6cef14",
+      "taskbridge.py": "100644 26cc3d6cf8dbcaed859731ce9a6881f4ca8bfe40"
+    },
+    "commit": "b7ed2b78e5640e0773eea531e8c55b1fdcf6f3f0",
+    "dirty": true
+  },
+  "tasks": {
+    "data-hall-mep-routing": {
+      "run": "custom-openai-20261231-155848",
+      "trial": "data-hall-mep-routing__6BSVbJW",
+      "ended": "ok",
+      "reward": 0.0,
+      "tree": "4906854e82aa5a9f6bd8ec5b6a4c9571644d5fbcf458e716e7ebcf058fc8964c",
+      "dev_set": "85ad6d96fbf76ee64d9fb6339b3bf342b07128a2ebadc0a10f008c95dac01a48",
+      "files": {
+        "app/files/dc_model__hall_seed000_d000__mep_routing/output/solution.py": "41e49710ad06d519886206a3a3f5cbe90b4a8018"
+      },
+      "final_message": "84e7828bcc5b75d5ca892d190bdb539c788d18fa",
+      "deleted": [],
+      "skipped": []
+    }
+  }
+}
