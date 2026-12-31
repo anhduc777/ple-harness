@@ -32,14 +32,13 @@ jobs:
         working-directory: ${{ github.workspace }}/ple
         run: |
           uv run python - <<'EOF'
-          import yaml, os, sys
+          import yaml, os, sys, json
           d = yaml.safe_load(open('eval/dev_set.yaml'))
-          ids = d.get('tasks') or d.get('task_ids') or []
-          if isinstance(ids, dict): ids = list(ids)
+          tasks = d.get('tasks') or []
           n = int('${{ github.event.inputs.tasks }}')
-          sel = ids[:n]
-          out = ','.join(str(s) for s in sel)
-          print("SEL=" + out)
+          sel = tasks[:n]
+          out = json.dumps(sel)
+          print("SEL=" + out[:200])
           with open(os.environ['GITHUB_OUTPUT'], 'a') as f:
               f.write(f"list={out}\n")
           EOF
@@ -54,7 +53,7 @@ jobs:
           JUDGE_API_KEY: ${{ secrets.OPENROUTER_KEY }}
           JUDGE_MODEL: ${{ github.event.inputs.model }}
         run: |
-          uv run python eval/run.py "$GITHUB_WORKSPACE" --tasks "${{ steps.tasks.outputs.list }}" 2>&1 | tee "$GITHUB_WORKSPACE/devrun.log" || true
+          uv run python eval/run.py "$GITHUB_WORKSPACE" --tasks '${{ steps.tasks.outputs.list }}' 2>&1 | tee "$GITHUB_WORKSPACE/devrun.log" || true
       - name: Kit artifacts check
         if: always()
         working-directory: ${{ github.workspace }}/ple
