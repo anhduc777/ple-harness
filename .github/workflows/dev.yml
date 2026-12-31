@@ -2,14 +2,12 @@ name: ple-dev-run
 on:
   workflow_dispatch:
     inputs:
+      tasks:
+        description: "number of dev tasks to run (or comma list)"
+        default: "3"
       model:
-        description: "model_base_url model (openai-compatible)"
+        description: "model name at MODEL_BASE_URL"
         default: "nvidia/nemotron-3-ultra-550b-a55b:free"
-      judge_model:
-        description: "JUDGE_MODEL"
-        default: "nvidia/nemotron-3-ultra-550b-a55b:free"
-  schedule:
-    - cron: "0 18 * * *"
 
 jobs:
   dev:
@@ -18,36 +16,57 @@ jobs:
     steps:
       - name: Checkout entry
         uses: actions/checkout@v4
-      - name: Clone PLE repo (kit + eval)
-        run: git clone --depth 1 https://github.com/google-research/ple.git /opt/ple
-      - name: Setup uv + python
+      - name: Install uv
         uses: astral-sh/setup-uv@v5
         with:
           python-version: "3.12"
-      - name: Install kit deps
-        working-directory: /opt/ple
-        run: uv sync --extra kit || uv sync
+      - name: Install Harbor (task runner)
+        run: uv tool install harbor==0.20.0 --with websockets
+      - name: Clone PLE repo (kit + eval)
+        run: git clone --depth 1 https://github.com/google-research/ple.git "$GITHUB_WORKSPACE/ple"
       - name: Kit check entry
-        working-directory: /opt/ple
-        run: uv run python -m kit check ../ple_entry 2>&1 | tee check.log
-      - name: Run dev set (subset) with free model
-        working-directory: /opt/ple
+        working-directory: ${{ github.workspace }}/ple
+        run: uv run python -m kit check "$GITHUB_WORKSPACE" 2>&1 | tee "$GITHUB_WORKSPACE/check.log"
+      - name: Resolve task list
+        id: tasks
+        working-directory: ${{ github.workspace }}/ple
+        run: |
+          uv run python - <<'EOF'
+          import yaml, os, sys
+          d = yaml.safe_load(open('eval/dev_set.yaml'))
+          ids = d.get('tasks') or d.get('task_ids') or []
+          if isinstance(ids, dict): ids = list(ids)
+          n = int('${{ github.event.inputs.tasks }}')
+          sel = ids[:n]
+          out = ','.join(str(s) for s in sel)
+          print("SEL=" + out)
+          with open(os.environ['GITHUB_OUTPUT'], 'a') as f:
+              f.write(f"list={out}\n")
+          EOF
+      - name: Run dev set with free model
+        working-directory: ${{ github.workspace }}/ple
         env:
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
           MODEL_API_KEY: ${{ secrets.OPENROUTER_KEY }}
           MODEL_BASE_URL: https://openrouter.ai/api/v1
-          MODEL_NAME: nvidia/nemotron-3-ultra-550b-a55b:free
+          MODEL_NAME: ${{ github.event.inputs.model }}
           JUDGE_BASE_URL: https://openrouter.ai/api/v1
           JUDGE_API_KEY: ${{ secrets.OPENROUTER_KEY }}
-          JUDGE_MODEL: nvidia/nemotron-3-ultra-550b-a55b:free
+          JUDGE_MODEL: ${{ github.event.inputs.model }}
         run: |
-          uv run python eval/run.py ../ple_entry --tasks $(head -6 /opt/ple/eval/dev_set.yaml | grep -oE 'ple-dev-[0-9]+' | paste -sd, -) 2>&1 | tee devrun.log || true
+          uv run python eval/run.py "$GITHUB_WORKSPACE" --tasks "${{ steps.tasks.outputs.list }}" 2>&1 | tee "$GITHUB_WORKSPACE/devrun.log" || true
+      - name: Kit artifacts check
+        if: always()
+        working-directory: ${{ github.workspace }}/ple
+        run: uv run python -m kit artifacts "$GITHUB_WORKSPACE" 2>&1 | tee "$GITHUB_WORKSPACE/kitart.log" || true
       - name: Upload artifacts + logs
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: ple-dev-artifacts
           path: |
-            ple_entry/artifacts/
-            /opt/ple/devrun.log
-            /opt/ple/check.log
+            artifacts/
+            devrun.log
+            check.log
+            kitart.log
           retention-days: 14
