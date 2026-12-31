@@ -1,0 +1,53 @@
+name: ple-dev-run
+on:
+  workflow_dispatch:
+    inputs:
+      model:
+        description: "model_base_url model (openai-compatible)"
+        default: "nvidia/nemotron-3-ultra-550b-a55b:free"
+      judge_model:
+        description: "JUDGE_MODEL"
+        default: "nvidia/nemotron-3-ultra-550b-a55b:free"
+  schedule:
+    - cron: "0 18 * * *"
+
+jobs:
+  dev:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - name: Checkout entry
+        uses: actions/checkout@v4
+      - name: Clone PLE repo (kit + eval)
+        run: git clone --depth 1 https://github.com/google-research/ple.git /opt/ple
+      - name: Setup uv + python
+        uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.12"
+      - name: Install kit deps
+        working-directory: /opt/ple
+        run: uv sync --extra kit || uv sync
+      - name: Kit check entry
+        working-directory: /opt/ple
+        run: uv run python -m kit check ../ple_entry 2>&1 | tee check.log
+      - name: Run dev set (subset) with free model
+        working-directory: /opt/ple
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          MODEL_API_KEY: ${{ secrets.OPENROUTER_KEY }}
+          MODEL_BASE_URL: https://openrouter.ai/api/v1
+          MODEL_NAME: nvidia/nemotron-3-ultra-550b-a55b:free
+          JUDGE_BASE_URL: https://openrouter.ai/api/v1
+          JUDGE_API_KEY: ${{ secrets.OPENROUTER_KEY }}
+          JUDGE_MODEL: nvidia/nemotron-3-ultra-550b-a55b:free
+        run: |
+          uv run python eval/run.py ../ple_entry --tasks $(head -6 /opt/ple/eval/dev_set.yaml | grep -oE 'ple-dev-[0-9]+' | paste -sd, -) 2>&1 | tee devrun.log || true
+      - name: Upload artifacts + logs
+        uses: actions/upload-artifact@v4
+        with:
+          name: ple-dev-artifacts
+          path: |
+            ple_entry/artifacts/
+            /opt/ple/devrun.log
+            /opt/ple/check.log
+          retention-days: 14
